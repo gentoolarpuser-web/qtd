@@ -28,13 +28,13 @@ TOWER_TYPES = {
 }
 
 DEFAULT_LEGIT = {
-    "coins": 300, "wins": 0, "best_wave": 0,
+    "username": "", "coins": 300, "wins": 0, "best_wave": 0,
     "perm_dmg": 0, "perm_cash": 0, "perm_lives": 0, "perm_greed": 0,
     "unlocked": [1, 2, 3], "loadout": [1, 2, 3],
 }
 
 DEFAULT_MODDED = {
-    "coins": 9_999_999, "wins": 99, "best_wave": 0,
+    "username": "ModdedAdmin", "coins": 9_999_999, "wins": 99, "best_wave": 0,
     "perm_dmg": 50, "perm_cash": 50, "perm_lives": 50, "perm_greed": 50,
     "unlocked": list(range(1, 17)), "loadout": [6, 10, 13, 15, 16],
 }
@@ -832,6 +832,25 @@ def run_casino_and_shop(stdscr, save, is_modded):
                 save["coins"] -= c_greed; save["perm_greed"] += 1; write_save(save, is_modded)
                 result_msg = f"Upgraded Bounty Multiplier to Lv.{save['perm_greed']}/{SHOP_MAX_LVL}!"; result_col = 2
 
+def prompt_username(stdscr, save, is_modded, force=False):
+    if not force and save.get("username"):
+        return
+    stdscr.nodelay(False)
+    curses.echo()
+    curses.curs_set(1)
+    stdscr.erase()
+    stdscr.addstr(3, 5, "╔══════════════════════════════════════════════════════╗", curses.color_pair(1) | curses.A_BOLD)
+    stdscr.addstr(4, 5, "║            WELCOME TO Q-TD COMMAND CENTER            ║", curses.color_pair(1) | curses.A_BOLD)
+    stdscr.addstr(5, 5, "╚══════════════════════════════════════════════════════╝", curses.color_pair(1) | curses.A_BOLD)
+    stdscr.addstr(7, 5, "Enter your Commander Username (saved to ~/.local/share/qtd/):", curses.color_pair(2) | curses.A_BOLD)
+    stdscr.addstr(9, 5, "> ", curses.color_pair(3) | curses.A_BOLD)
+    stdscr.refresh()
+    raw = stdscr.getstr(9, 7, 20).decode("utf-8", errors="ignore").strip()
+    curses.noecho()
+    curses.curs_set(0)
+    save["username"] = raw if raw else ("ModdedAdmin" if is_modded else "Commander")
+    write_save(save, is_modded)
+
 def main(stdscr):
     curses.curs_set(0)
     curses.start_color()
@@ -846,6 +865,7 @@ def main(stdscr):
 
     is_modded = False
     save = load_save(is_modded)
+    prompt_username(stdscr, save, is_modded)
     selected_map = 0
     selected_mode = 0
     menu_idx = 0
@@ -856,7 +876,8 @@ def main(stdscr):
         h, w = stdscr.getmaxyx()
 
         saved_match = load_active_match()
-        acc_label = "MODDED SANDBOX ACC" if is_modded else "LEGIT ACCOUNT"
+        uname = save.get("username") or "Commander"
+        acc_label = f"{uname} [MODDED]" if is_modded else f"{uname} [LEGIT]"
         banner = f" Q-TD // {acc_label}   Coins: {save['coins']}   Best Wave: {save.get('best_wave', 0)}   Wins: {save['wins']} "
         stdscr.attron(curses.color_pair(7) | curses.A_BOLD)
         stdscr.addstr(0, 0, banner.ljust(w)[:w])
@@ -896,7 +917,7 @@ def main(stdscr):
                 stdscr.addstr(y, 5, f"  {label}  "[:w-7], curses.color_pair(col))
 
         stdscr.addstr(16, 5, f"Save Directory: ~/.local/share/qtd/ (Auto-saves every wave + [K] manual save)", curses.A_DIM)
-        stdscr.addstr(17, 5, "[Up/Down] Navigate  [ENTER] Select  [L] Loadout  [M] Mode  [A] Account  [G] Crates/Casino  [Q] Quit"[:w-7], curses.A_DIM)
+        stdscr.addstr(17, 5, "[Up/Down] Navigate  [ENTER] Select  [L] Loadout  [M] Mode  [A] Account  [N] Rename  [G] Crates/Casino  [Q] Quit"[:w-7], curses.A_DIM)
         stdscr.refresh()
         ch = stdscr.getch()
         if ch in (ord("q"), ord("Q")):
@@ -909,6 +930,8 @@ def main(stdscr):
             run_loadout(stdscr, save, is_modded)
         elif ch in (ord("m"), ord("M")):
             selected_mode = (selected_mode + 1) % len(MODES)
+        elif ch in (ord("n"), ord("N")):
+            prompt_username(stdscr, save, is_modded, force=True)
         elif ch in (ord("a"), ord("A")):
             is_modded = not is_modded
             save = load_save(is_modded)
