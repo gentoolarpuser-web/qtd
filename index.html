@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Q-TD // Mobile Tactical Tower Defense</title>
+<style>
+  :root {
+    --bg: #07192e; --panel: #0d2744; --border: #1e4976;
+    --cyan: #38bdf8; --green: #4ade80; --gold: #facc15;
+    --pink: #e879f9; --red: #fb7185; --text: #f0f9ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 8px;
+  }
+  .topbar {
+    width: 100%; max-width: 760px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 12px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;
+  }
+  .pill { padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.07); }
+  .c-cyan { color: var(--cyan); } .c-green { color: var(--green); }
+  .c-gold { color: var(--gold); } .c-pink { color: var(--pink); } .c-red { color: var(--red); }
+  canvas {
+    width: 100%; max-width: 760px; aspect-ratio: 16 / 9; background: #04101f;
+    border: 2px solid var(--border); border-radius: 12px; margin-top: 8px; touch-action: manipulation;
+  }
+  .controls, .tabs {
+    width: 100%; max-width: 760px; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  button {
+    flex: 1; min-width: 74px; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  button.active, button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #7dd3fc; }
+  button.gold { background: linear-gradient(135deg, #ca8a04, #eab308); color: #090d16; border-color: #fef08a; }
+  button.danger { background: #7f1d1d; border-color: #fda4af; }
+  .card {
+    width: 100%; max-width: 760px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; margin-top: 8px; font-size: 13px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 6px; margin-top: 6px; }
+  .item {
+    background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="c-cyan" id="hudUser">Q-TD</span>
+  <span class="pill c-green" id="hudCash">$150</span>
+  <span class="pill c-red" id="hudHp">20 HP</span>
+  <span class="pill c-cyan" id="hudWave">Wave 0/10</span>
+  <span class="pill c-gold" id="hudCoins">300 Coins</span>
+</div>
+
+<div class="tabs">
+  <button id="tabPlay" class="active" onclick="showTab('play')">▶ Battlefield</button>
+  <button id="tabDeck" onclick="showTab('deck')">🎒 Deck (5)</button>
+  <button id="tabCasino" onclick="showTab('casino')">🎰 Crates & Shop</button>
+  <button id="btnAcc" onclick="toggleAccount()">👤 Legit</button>
+</div>
+
+<div id="viewPlay" style="width:100%;max-width:760px;">
+  <canvas id="game" width="768" height="432"></canvas>
+  <div class="controls" id="deckBar"></div>
+  <div class="controls">
+    <button class="primary" onclick="startWave()">▶ Next Wave</button>
+    <button id="btnSpeed" onclick="toggleSpeed()">⏩ 1X</button>
+    <button id="btnRanges" onclick="toggleRanges()">◎ Ranges</button>
+    <button onclick="cycleMap()">🗺 Map</button>
+    <button onclick="cycleMode()">🎮 Mode</button>
+  </div>
+  <div class="card" id="inspector">Tap any open tile to build, or tap a placed tower to Upgrade / Sell!</div>
+</div>
+
+<div id="viewDeck" class="card hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong class="c-cyan">5-Slot Loadout Deck</strong>
+    <button style="max-width:130px" onclick="renameUser()">✏ Rename</button>
+  </div>
+  <div class="grid" id="rosterGrid"></div>
+</div>
+
+<div id="viewCasino" class="card hidden">
+  <strong class="c-gold">Tower Crates & Casino (150 Coins/Crate — 1% Mythic!)</strong>
+  <div class="controls">
+    <button class="gold" onclick="openCrate()">📦 Open Crate (150c)</button>
+    <button onclick="spinSlots()">🎰 Slots (50c)</button>
+    <button onclick="coinFlip()">🪙 Coinflip (50c)</button>
+  </div>
+  <div id="casinoMsg" class="c-cyan" style="margin:8px 0;font-weight:700;">Tap Open Crate for Rare, Epic, Legendary, or 1% Mythic towers!</div>
+  <strong class="c-green">Permanent Arsenal Upgrades (Max Lv. 50)</strong>
+  <div class="grid" id="shopGrid"></div>
+</div>
+<script>
+const COLS = 16, ROWS = 9, TILE = 48;
+const TOWERS = {
+  1:  {name:"Laser",    rarity:"Common",    cost:50,  range:2.6, dmg:16,  cd:0.42, max:15, col:"#38bdf8"},
+  2:  {name:"Frost",    rarity:"Common",    cost:75,  range:2.4, dmg:9,   cd:0.62, max:12, col:"#60a5fa"},
+  3:  {name:"Cannon",   rarity:"Common",    cost:110, range:2.8, dmg:38,  cd:1.10, max:10, col:"#facc15"},
+  4:  {name:"Gatling",  rarity:"Rare",      cost:125, range:2.5, dmg:12,  cd:0.16, max:10, col:"#22d3ee"},
+  5:  {name:"Sniper",   rarity:"Rare",      cost:140, range:5.2, dmg:65,  cd:1.30, max:9,  col:"#4ade80"},
+  6:  {name:"Tesla",    rarity:"Rare",      cost:180, range:3.1, dmg:30,  cd:0.72, max:8,  col:"#c084fc"},
+  7:  {name:"Venom",    rarity:"Epic",      cost:170, range:2.8, dmg:26,  cd:0.64, max:8,  col:"#34d399"},
+  8:  {name:"Inferno",  rarity:"Epic",      cost:225, range:2.7, dmg:50,  cd:0.48, max:7,  col:"#fb7185"},
+  9:  {name:"Mortar",   rarity:"Epic",      cost:240, range:5.5, dmg:82,  cd:1.55, max:7,  col:"#fbbf24"},
+  10: {name:"CryoNova", rarity:"Epic",      cost:210, range:2.7, dmg:32,  cd:0.95, max:7,  col:"#93c5fd"},
+  11: {name:"Orbital",  rarity:"Legendary", cost:320, range:6.0, dmg:115, cd:1.50, max:6,  col:"#fde047"},
+  12: {name:"Storm",    rarity:"Legendary", cost:340, range:3.6, dmg:56,  cd:0.60, max:6,  col:"#d8b4fe"},
+  13: {name:"Railgun",  rarity:"Legendary", cost:360, range:7.0, dmg:175, cd:1.65, max:6,  col:"#67e8f9"},
+  14: {name:"Chronos",  rarity:"Mythic",    cost:450, range:4.5, dmg:150, cd:1.25, max:5,  col:"#e879f9"},
+  15: {name:"Omega",    rarity:"Mythic",    cost:550, range:5.5, dmg:225, cd:1.15, max:5,  col:"#f43f5e"},
+};
+const MAPS = [
+  {name:"Emerald Meadow", waves:10, mult:1.0, wp:[[0,2],[5,2],[5,6],[10,6],[10,2],[15,2]]},
+  {name:"S-Curve Valley", waves:12, mult:1.3, wp:[[0,1],[4,1],[4,7],[8,7],[8,1],[12,1],[12,7],[15,7]]},
+  {name:"Twin Switchback",waves:16, mult:1.8, wp:[[0,1],[14,1],[14,3],[1,3],[1,5],[14,5],[14,7],[0,7]]},
+  {name:"Omega Spiral",   waves:25, mult:3.2, wp:[[0,0],[15,0],[15,8],[0,8],[0,2],[13,2],[13,6],[2,6],[2,4],[11,4]]},
+];
+const MODES = ["Campaign", "Endless", "Freeplay"];
+let isModded = false, mapIdx = 0, modeIdx = 0, selectedSlot = 0, selectedTile = null;
+let showRanges = false, speedMult = 1, wave = 0, cash = 150, hp = 20, score = 0;
+let towers = [], enemies = [], beams = [], popups = [], waveActive = false;
+
+function getSave() {
+  const k = isModded ? "qtd_modded_v1" : "qtd_legit_v1";
+  const def = isModded
+    ? {user:"ModdedBoss", coins:9999999, dmg:50, cash:50, hp:50, greed:50, unlocked:Object.keys(TOWERS).map(Number), deck:[1,11,13,14,15]}
+    : {user:"", coins:300, dmg:0, cash:0, hp:0, greed:0, unlocked:[1,2,3], deck:[1,2,3]};
+  try { return Object.assign(def, JSON.parse(localStorage.getItem(k) || "{}")); } catch { return def; }
+}
+let save = getSave();
+function putSave() { localStorage.setItem(isModded ? "qtd_modded_v1" : "qtd_legit_v1", JSON.stringify(save)); }
+if (!save.user) { save.user = prompt("Enter your Q-TD Commander Username:") || "Commander"; putSave(); }
+
+function buildPath(wp) {
+  let pts = [];
+  for (let i = 0; i < wp.length - 1; i++) {
+    let [x1,y1] = wp[i], [x2,y2] = wp[i+1];
+    let dx = Math.sign(x2-x1), dy = Math.sign(y2-y1);
+    while (x1 !== x2 || y1 !== y2) { pts.push([x1,y1]); x1 += dx; y1 += dy; }
+  }
+  pts.push(wp[wp.length-1]);
+  return pts;
+}
+let path = buildPath(MAPS[mapIdx].wp);
+const isRoad = (x,y) => path.some(p => p[0]===x && p[1]===y);
+
+function resetMatch() {
+  path = buildPath(MAPS[mapIdx].wp);
+  const sand = isModded || MODES[modeIdx]==="Freeplay";
+  cash = sand ? 999999 : 150 + save.cash * 30;
+  hp = sand ? 999 : 20 + save.hp * 3;
+  wave = 0; score = 0; towers = []; enemies = []; beams = []; popups = []; waveActive = false; selectedTile = null;
+  renderDeckBar(); updateHUD();
+}
+
+function showTab(t) {
+  ["play","deck","casino"].forEach(id => {
+    document.getElementById("view"+id[0].toUpperCase()+id.slice(1)).classList.toggle("hidden", id!==t);
+    document.getElementById("tab"+id[0].toUpperCase()+id.slice(1)).classList.toggle("active", id===t);
+  });
+  if (t==="deck") renderRoster();
+  if (t==="casino") renderShop();
+}
+
+function toggleAccount() {
+  isModded = !isModded; save = getSave();
+  document.getElementById("btnAcc").textContent = isModded ? "👤 Modded" : "👤 Legit";
+  resetMatch();
+}
+function renameUser() {
+  const n = prompt("New Commander Username:", save.user);
+  if (n && n.trim()) { save.user = n.trim(); putSave(); updateHUD(); }
+}
+function cycleMap() { mapIdx = (mapIdx + 1) % MAPS.length; resetMatch(); }
+function cycleMode() { modeIdx = (modeIdx + 1) % MODES.length; resetMatch(); }
+function toggleSpeed() { speedMult = speedMult===1 ? 2 : 1; document.getElementById("btnSpeed").textContent = `⏩ ${speedMult}X`; }
+function toggleRanges() { showRanges = !showRanges; document.getElementById("btnRanges").classList.toggle("active", showRanges); }
+
+function renderDeckBar() {
+  const bar = document.getElementById("deckBar"); bar.innerHTML = "";
+  save.deck.forEach((tid, idx) => {
+    const t = TOWERS[tid], b = document.createElement("button");
+    if (idx === selectedSlot) b.classList.add("active");
+    b.innerHTML = `${t.name}<br><span style="color:${t.col}">$${MODES[modeIdx]==="Freeplay"?0:t.cost}</span>`;
+    b.onclick = () => { selectedSlot = idx; renderDeckBar(); };
+    bar.appendChild(b);
+  });
+}
+
+function startWave() {
+  if (waveActive || hp <= 0) return;
+  wave++; waveActive = true;
+  const count = 6 + wave * 2, sc = Math.pow(1.18, wave - 1);
+  for (let i = 0; i < count; i++) {
+    const boss = (wave % 5 === 0 && i === count - 1);
+    const tank = (!boss && i % 4 === 3 && wave >= 2);
+    enemies.push({
+      pos: -i * 1.3,
+      maxHp: Math.round((boss ? 460 : tank ? 115 : 58) * sc),
+      hp: Math.round((boss ? 460 : tank ? 115 : 58) * sc),
+      spd: boss ? 1.3 : tank ? 1.8 : 2.6,
+      reward: boss ? 80 : tank ? 20 : 12,
+      col: boss ? "#e879f9" : tank ? "#facc15" : "#4ade80",
+      rad: boss ? 15 : tank ? 12 : 9,
+      slow: 0, freeze: 0, poison: 0
+    });
+  }
+  updateHUD();
+}
+
+const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+canvas.addEventListener("pointerdown", e => {
+  const r = canvas.getBoundingClientRect();
+  const gx = Math.floor(((e.clientX - r.left) / r.width) * COLS);
+  const gy = Math.floor(((e.clientY - r.top) / r.height) * ROWS);
+  if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+  selectedTile = [gx, gy];
+  const existing = towers.find(t => t.x===gx && t.y===gy);
+  if (!existing && !isRoad(gx, gy)) {
+    const tid = save.deck[selectedSlot], info = TOWERS[tid];
+    const cost = MODES[modeIdx]==="Freeplay" ? 0 : info.cost;
+    if (cash >= cost) {
+      cash -= cost;
+      towers.push({x:gx, y:gy, tid, lvl:1, max:MODES[modeIdx]==="Freeplay"?50:info.max,
+        dmg:Math.round(info.dmg*(1+0.1*save.dmg)), range:info.range, cd:info.cd, timer:0, invested:info.cost});
+    }
+  }
+  updateInspector(); updateHUD();
+});
+
+function upgradeSelected() {
+  if (!selectedTile) return;
+  const t = towers.find(tw => tw.x===selectedTile[0] && tw.y===selectedTile[1]);
+  if (!t || t.lvl >= t.max) return;
+  const cost = MODES[modeIdx]==="Freeplay" ? 0 : Math.round(t.invested * 0.72);
+  if (cash < cost) return;
+  cash -= cost; t.invested += cost; t.lvl++; t.dmg = Math.round(t.dmg * 1.42); t.range += 0.25; t.cd = Math.max(0.1, t.cd * 0.89);
+  updateInspector(); updateHUD();
+}
+function sellSelected() {
+  if (!selectedTile) return;
+  const idx = towers.findIndex(tw => tw.x===selectedTile[0] && tw.y===selectedTile[1]);
+  if (idx === -1) return;
+  cash += Math.round(towers[idx].invested * 0.6); towers.splice(idx, 1);
+  updateInspector(); updateHUD();
+}
+
+function updateInspector() {
+  const box = document.getElementById("inspector");
+  if (!selectedTile) { box.textContent = `${MAPS[mapIdx].name} (${MODES[modeIdx]}) — Tap any open tile to build!`; return; }
+  const t = towers.find(tw => tw.x===selectedTile[0] && tw.y===selectedTile[1]);
+  if (t) {
+    const info = TOWERS[t.tid], upCost = MODES[modeIdx]==="Freeplay" ? 0 : Math.round(t.invested * 0.72);
+    box.innerHTML = `<strong>${info.name} Lv.${t.lvl}/${t.max}</strong> (Dmg:${t.dmg} R:${t.range.toFixed(1)}) ` +
+      (t.lvl < t.max ? `<button onclick="upgradeSelected()">⬆ Up ($${upCost})</button> ` : `<span class="c-gold">[MAX]</span> `) +
+      `<button class="danger" onclick="sellSelected()">Sell (+$${Math.round(t.invested*0.6)})</button>`;
+  } else {
+    box.textContent = isRoad(selectedTile[0], selectedTile[1]) ? "Enemy Road (Blocked)" : `Selected (${selectedTile[0]},${selectedTile[1]}) — Tap again to build ${TOWERS[save.deck[selectedSlot]].name}`;
+  }
+}
+
+function updateHUD() {
+  document.getElementById("hudUser").textContent = `${save.user} (${MAPS[mapIdx].name})`;
+  document.getElementById("hudCash").textContent = `$${cash}`;
+  document.getElementById("hudHp").textContent = `${hp} HP`;
+  document.getElementById("hudWave").textContent = MODES[modeIdx]==="Campaign" ? `W ${wave}/${MAPS[mapIdx].waves}` : `W ${wave}`;
+  document.getElementById("hudCoins").textContent = `${save.coins} Coins`;
+}
+
+function renderRoster() {
+  const g = document.getElementById("rosterGrid"); g.innerHTML = "";
+  Object.entries(TOWERS).forEach(([idStr, info]) => {
+    const tid = Number(idStr), unl = save.unlocked.includes(tid), eq = save.deck.includes(tid);
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<strong style="color:${info.col}">${info.name}</strong><small>${info.rarity} | $${info.cost} | Cap:${info.max}</small>`;
+    const b = document.createElement("button");
+    if (!unl) { b.textContent = "🔒 Crate"; b.disabled = true; }
+    else if (eq) { b.textContent = "✓ Equipped"; b.classList.add("active"); b.onclick = () => { if (save.deck.length>1){ save.deck=save.deck.filter(x=>x!==tid); putSave(); renderRoster(); renderDeckBar(); } }; }
+    else { b.textContent = "+ Equip"; b.onclick = () => { if (save.deck.length<5){ save.deck.push(tid); putSave(); renderRoster(); renderDeckBar(); } }; }
+    d.appendChild(b); g.appendChild(d);
+  });
+}
+
+function openCrate() {
+  if (save.coins < 150) { document.getElementById("casinoMsg").textContent = "Need 150 Coins!"; return; }
+  save.coins -= 150;
+  const r = Math.random();
+  const pool = r < 0.01 ? [14,15] : r < 0.07 ? [11,12,13] : r < 0.25 ? [7,8,9,10] : r < 0.60 ? [4,5,6] : [1,2,3];
+  const won = pool[Math.floor(Math.random()*pool.length)], info = TOWERS[won];
+  if (!save.unlocked.includes(won)) {
+    save.unlocked.push(won); if (save.deck.length < 5) save.deck.push(won);
+    document.getElementById("casinoMsg").textContent = `${won>=14?"1% MYTHIC":"NEW "+info.rarity.toUpperCase()} UNLOCK: ${info.name}!`;
+  } else {
+    const ref = won>=14?500:won>=11?220:won>=7?135:won>=4?95:60; save.coins += ref;
+    document.getElementById("casinoMsg").textContent = `Duplicate ${info.name} -> Salvaged +${ref} Coins!`;
+  }
+  putSave(); updateHUD(); renderDeckBar();
+}
+function spinSlots() {
+  if (save.coins < 50) return; save.coins -= 50;
+  const syms = ["🍒","⚡","💎","7️⃣"], a = [0,1,2].map(()=>syms[Math.floor(Math.random()*syms.length)]);
+  if (a[0]===a[1]&&a[1]===a[2]) { const w = a[0]==="💎"?750:250; save.coins+=w; document.getElementById("casinoMsg").textContent=`JACKPOT ${a.join(" ")} +${w} Coins!`; }
+  else if (a[0]===a[1]||a[1]===a[2]||a[0]===a[2]) { save.coins+=100; document.getElementById("casinoMsg").textContent=`PAIR ${a.join(" ")} +100 Coins!`; }
+  else document.getElementById("casinoMsg").textContent=`Missed ${a.join(" ")} (-50c)`;
+  putSave(); updateHUD();
+}
+function coinFlip() {
+  if (save.coins < 50) return; save.coins -= 50;
+  if (Math.random()<0.5) { save.coins+=100; document.getElementById("casinoMsg").textContent="HEADS! Won +100 Coins!"; }
+  else document.getElementById("casinoMsg").textContent="TAILS! Lost 50 Coins.";
+  putSave(); updateHUD();
+}
+function renderShop() {
+  const g = document.getElementById("shopGrid"); g.innerHTML = "";
+  const items = [
+    ["dmg","Tower Damage",`+${save.dmg*10}%`,120+save.dmg*90],
+    ["cash","Start Cash",`+$${save.cash*30}`,100+save.cash*80],
+    ["hp","Base Core HP",`+${save.hp*3} HP`,100+save.hp*75],
+    ["greed","Coin Bonus",`+${save.greed*15}%`,150+save.greed*110],
+  ];
+  items.forEach(([k, name, buff, cost]) => {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<strong>${name}</strong><small>Lv.${save[k]}/50 (${buff})</small>`;
+    const b = document.createElement("button");
+    b.textContent = save[k]>=50 ? "MAXED" : `${cost} Coins`;
+    b.onclick = () => { if (save[k]<50 && save.coins>=cost){ save.coins-=cost; save[k]++; putSave(); updateHUD(); renderShop(); } };
+    d.appendChild(b); g.appendChild(d);
+  });
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.08, (now - last)/1000) * speedMult; last = now;
+  beams = beams.filter(b => (b.ttl -= dt) > 0);
+  popups = popups.filter(p => { p.y -= 24*dt; return (p.ttl -= dt) > 0; });
+
+  if (waveActive && hp > 0) {
+    enemies.forEach(e => {
+      if (e.freeze > 0) { e.freeze -= dt; return; }
+      if (e.slow > 0) e.slow -= dt;
+      if (e.poison > 0) { e.poison -= dt; e.hp -= e.poisonDmg * dt; }
+      e.pos += e.spd * (e.slow > 0 ? 0.5 : 1) * dt;
+      if (Math.floor(e.pos) >= path.length) { e.hp = 0; e.escaped = true; hp = Math.max(0, hp - 1); updateHUD(); }
+    });
+    towers.forEach(t => {
+      t.timer -= dt; if (t.timer > 0) return;
+      const inR = enemies.filter(e => e.hp > 0 && e.pos >= 0).map(e => {
+        const [px, py] = path[Math.min(path.length-1, Math.floor(e.pos))];
+        return {e, px, py, d: Math.hypot(px - t.x, py - t.y)};
+      }).filter(o => o.d <= t.range).sort((a,b) => b.e.pos - a.e.pos);
+      if (!inR.length) return;
+      const {e: tgt, px, py} = inR[0], info = TOWERS[t.tid]; t.timer = t.cd;
+      beams.push({x1:(t.x+0.5)*TILE, y1:(t.y+0.5)*TILE, x2:(px+0.5)*TILE, y2:(py+0.5)*TILE, col:info.col, ttl:0.14});
+      if ([3,9,11,14].includes(t.tid)) {
+        const rad = t.tid===14 ? 2.4 : 1.7;
+        inR.forEach(o => { if (Math.hypot(o.px-px, o.py-py)<=rad) { o.e.hp -= t.dmg; if (t.tid===14) o.e.freeze = 1.2; } });
+      } else if ([6,12].includes(t.tid)) {
+        inR.slice(0, t.tid===12?5:3).forEach((o,i) => o.e.hp -= Math.round(t.dmg*Math.pow(0.82,i)));
+      } else {
+        tgt.hp -= t.dmg;
+        if ([2,10].includes(t.tid)) tgt.slow = 2.5;
+        if (t.tid===7) { tgt.poison = 3.0; tgt.poisonDmg = Math.round(t.dmg*0.65); }
+      }
+      popups.push({x:(px+0.5)*TILE, y:py*TILE, txt:`-${t.dmg}`, col:info.col, ttl:0.45});
+    });
+    enemies.forEach(e => {
+      if (e.hp <= 0 && !e.escaped && !e.paid) { e.paid = true; cash += e.reward; score += e.reward*10; updateHUD(); }
+    });
+    enemies = enemies.filter(e => e.hp > 0);
+    if (hp <= 0) {
+      waveActive = false;
+      const wonC = Math.round((wave*18 + score/40) * MAPS[mapIdx].mult * (1 + 0.15*save.greed));
+      save.coins += wonC; putSave(); updateHUD();
+      document.getElementById("inspector").textContent = `DEFEAT on Wave ${wave}! Earned +${wonC} Coins!`;
+    } else if (!enemies.length) {
+      waveActive = false;
+      if (MODES[modeIdx]==="Campaign" && wave >= MAPS[mapIdx].waves) {
+        const wonC = Math.round((220 + hp*12 + score/25) * MAPS[mapIdx].mult * (1 + 0.15*save.greed));
+        save.coins += wonC; putSave(); updateHUD();
+        document.getElementById("inspector").textContent = `VICTORY! Map Cleared! Won +${wonC} Casino Coins!`;
+      } else {
+        cash += 25 + wave * 6; updateHUD();
+        document.getElementById("inspector").textContent = `Wave ${wave} Cleared! Tap Next Wave!`;
+      }
+    }
+  }
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for (let y=0; y<ROWS; y++) for (let x=0; x<COLS; x++) {
+    ctx.strokeStyle = "rgba(56,189,248,0.08)"; ctx.strokeRect(x*TILE, y*TILE, TILE, TILE);
+  }
+  path.forEach(([x,y], i) => {
+    ctx.fillStyle = i===0 ? "rgba(251,113,133,0.35)" : i===path.length-1 ? "rgba(74,222,128,0.35)" : "rgba(250,204,21,0.16)";
+    ctx.fillRect(x*TILE+2, y*TILE+2, TILE-4, TILE-4);
+  });
+  towers.forEach(t => {
+    const info = TOWERS[t.tid], cx = (t.x+0.5)*TILE, cy = (t.y+0.5)*TILE;
+    if (showRanges || (selectedTile && selectedTile[0]===t.x && selectedTile[1]===t.y)) {
+      ctx.beginPath(); ctx.arc(cx, cy, t.range*TILE, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(56,189,248,0.10)"; ctx.fill();
+      ctx.strokeStyle = info.col; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.fillStyle = info.col; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#04101f"; ctx.font = "bold 13px monospace"; ctx.textAlign = "center";
+    ctx.fillText(info.name[0]+t.lvl, cx, cy+4);
+  });
+  enemies.forEach(e => {
+    if (e.pos < 0) return;
+    const [px, py] = path[Math.min(path.length-1, Math.floor(e.pos))];
+    const cx = (px+0.5)*TILE, cy = (py+0.5)*TILE;
+    ctx.fillStyle = e.freeze>0 ? "#38bdf8" : e.slow>0 ? "#60a5fa" : e.col;
+    ctx.beginPath(); ctx.arc(cx, cy, e.rad, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(cx-12, cy-e.rad-6, 24, 3);
+    ctx.fillStyle = "#4ade80"; ctx.fillRect(cx-12, cy-e.rad-6, 24*(e.hp/e.maxHp), 3);
+  });
+  beams.forEach(b => {
+    ctx.strokeStyle = b.col; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+  });
+  popups.forEach(p => {
+    ctx.fillStyle = p.col; ctx.font = "bold 12px monospace"; ctx.fillText(p.txt, p.x, p.y);
+  });
+  requestAnimationFrame(loop);
+}
+resetMatch(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
