@@ -9,16 +9,22 @@ SHOP_MAX_LVL = 50
 MAX_LOADOUT = 5
 
 TOWER_TYPES = {
-    1:  {"name": "Laser",   "char": "L", "rarity": "Common",    "cost": 50,  "range": 4.4, "dmg": 15,  "cd": 0.42, "max_lvl": 15, "color": 1, "desc": "Rapid beam (Cap Lv.15)"},
-    2:  {"name": "Frost",   "char": "F", "rarity": "Common",    "cost": 75,  "range": 4.0, "dmg": 8,   "cd": 0.62, "max_lvl": 12, "color": 4, "desc": "50% Slow (Cap Lv.12)"},
-    3:  {"name": "Cannon",  "char": "C", "rarity": "Common",    "cost": 110, "range": 4.8, "dmg": 36,  "cd": 1.10, "max_lvl": 10, "color": 3, "desc": "AoE Splash (Cap Lv.10)"},
-    4:  {"name": "Gatling", "char": "G", "rarity": "Rare",      "cost": 125, "range": 4.2, "dmg": 11,  "cd": 0.16, "max_lvl": 10, "color": 1, "desc": "Hyper-rate minigun (Cap Lv.10)"},
-    5:  {"name": "Sniper",  "char": "S", "rarity": "Rare",      "cost": 140, "range": 8.5, "dmg": 62,  "cd": 1.30, "max_lvl": 9,  "color": 2, "desc": "Long-range crits (Cap Lv.9)"},
-    6:  {"name": "Tesla",   "char": "T", "rarity": "Rare",      "cost": 180, "range": 5.2, "dmg": 28,  "cd": 0.72, "max_lvl": 8,  "color": 5, "desc": "3-Target Arc (Cap Lv.8)"},
-    7:  {"name": "Venom",   "char": "V", "rarity": "Epic",      "cost": 170, "range": 4.6, "dmg": 24,  "cd": 0.64, "max_lvl": 8,  "color": 2, "desc": "Acid armor melt (Cap Lv.8)"},
-    8:  {"name": "Inferno", "char": "I", "rarity": "Epic",      "cost": 225, "range": 4.5, "dmg": 48,  "cd": 0.48, "max_lvl": 7,  "color": 6, "desc": "Heavy thermal beam (Cap Lv.7)"},
-    9:  {"name": "Orbital", "char": "O", "rarity": "Legendary", "cost": 320, "range": 9.5, "dmg": 105, "cd": 1.50, "max_lvl": 6,  "color": 3, "desc": "Satellite AoE strike (Cap Lv.6)"},
-    10: {"name": "Chronos", "char": "X", "rarity": "Mythic",    "cost": 450, "range": 7.5, "dmg": 140, "cd": 1.25, "max_lvl": 5,  "color": 5, "desc": "1% MYTHIC: Singularity AoE (Cap Lv.5)"},
+    1:  {"name": "Laser",    "char": "L", "rarity": "Common",    "cost": 50,  "range": 4.4, "dmg": 15,  "cd": 0.42, "max_lvl": 15, "color": 1, "desc": "Rapid beam (Cap Lv.15)"},
+    2:  {"name": "Frost",    "char": "F", "rarity": "Common",    "cost": 75,  "range": 4.0, "dmg": 8,   "cd": 0.62, "max_lvl": 12, "color": 4, "desc": "50% Slow (Cap Lv.12)"},
+    3:  {"name": "Cannon",   "char": "C", "rarity": "Common",    "cost": 110, "range": 4.8, "dmg": 36,  "cd": 1.10, "max_lvl": 10, "color": 3, "desc": "AoE Splash (Cap Lv.10)"},
+    4:  {"name": "Spark",    "char": "K", "rarity": "Common",    "cost": 65,  "range": 3.8, "dmg": 19,  "cd": 0.55, "max_lvl": 14, "color": 1, "desc": "Short-range arc (Cap Lv.14)"},
+    5:  {"name": "Gatling",  "char": "G", "rarity": "Rare",      "cost": 125, "range": 4.2, "dmg": 11,  "cd": 0.16, "max_lvl": 10, "color": 1, "desc": "Hyper-rate minigun (Cap Lv.10)"},
+    6:  {"name": "Sniper",   "char": "S", "rarity": "Rare",      "cost": 140, "range": 8.5, "dmg": 62,  "cd": 1.30, "max_lvl": 9,  "color": 2, "desc": "Long-range crits (Cap Lv.9)"},
+    7:  {"name": "Tesla",    "char": "T", "rarity": "Rare",      "cost": 180, "range": 5.2, "dmg": 28,  "cd": 0.72, "max_lvl": 8,  "color": 5, "desc": "3-Target Arc (Cap Lv.8)"},
+    8:  {"name": "Mortar",   "char": "M", "rarity": "Rare",      "cost": 160, "range": 7.8, "dmg": 52,  "cd": 1.45, "max_lvl": 9,  "color": 3, "desc": "Long-range shell AoE (Cap Lv.9)"},
+    9:  {"name": "Venom",    "char": "V", "rarity": "Epic",      "cost": 170, "range": 4.6, "dmg": 24,  "cd": 0.64, "max_lvl": 8,  "color": 2, "desc": "Acid armor melt (Cap Lv.8)"},
+    10: {"name": "Inferno",  "char": "I", "rarity": "Epic",      "cost": 225, "range": 4.5, "dmg": 48,  "cd": 0.48, "max_lvl": 7,  "color": 6, "desc": "Heavy thermal beam (Cap Lv.7)"},
+    11: {"name": "Railgun",  "char": "R", "rarity": "Epic",      "cost": 250, "range": 9.2, "dmg": 95,  "cd": 1.40, "max_lvl": 7,  "color": 1, "desc": "Hyper-velocity slug (Cap Lv.7)"},
+    12: {"name": "Blizzard", "char": "Z", "rarity": "Epic",      "cost": 210, "range": 5.0, "dmg": 26,  "cd": 0.85, "max_lvl": 8,  "color": 4, "desc": "AoE cryo shockwave (Cap Lv.8)"},
+    13: {"name": "Orbital",  "char": "O", "rarity": "Legendary", "cost": 320, "range": 9.5, "dmg": 110, "cd": 1.50, "max_lvl": 6,  "color": 3, "desc": "Satellite AoE strike (Cap Lv.6)"},
+    14: {"name": "Valkyrie", "char": "W", "rarity": "Legendary", "cost": 350, "range": 6.5, "dmg": 65,  "cd": 0.45, "max_lvl": 6,  "color": 5, "desc": "Twin plasma volley (Cap Lv.6)"},
+    15: {"name": "Chronos",  "char": "X", "rarity": "Mythic",    "cost": 450, "range": 7.5, "dmg": 145, "cd": 1.25, "max_lvl": 5,  "color": 5, "desc": "1% MYTHIC: Time-rift AoE (Cap Lv.5)"},
+    16: {"name": "Aether",   "char": "A", "rarity": "Godly",     "cost": 600, "range": 10.5,"dmg": 240, "cd": 1.10, "max_lvl": 5,  "color": 6, "desc": "0.5% GODLY: Annihilation Nova (Cap Lv.5)"},
 }
 
 DEFAULT_LEGIT = {
@@ -30,7 +36,7 @@ DEFAULT_LEGIT = {
 DEFAULT_MODDED = {
     "coins": 9_999_999, "wins": 99, "best_wave": 0,
     "perm_dmg": 50, "perm_cash": 50, "perm_lives": 50, "perm_greed": 50,
-    "unlocked": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "loadout": [1, 5, 6, 9, 10],
+    "unlocked": list(range(1, 17)), "loadout": [6, 10, 13, 15, 16],
 }
 
 MODES = [
@@ -110,6 +116,14 @@ MAPS = [
      "waypoints": [(0, 7), (14, 7), (14, 2), (28, 2), (28, 13), (14, 13), (14, 9), (38, 9), (38, 4), (47, 4)]},
     {"name": "6. Omega Spiral",      "diff": "Nightmare (25 Waves)", "waves": 25, "mult": 3.5,
      "waypoints": [(0, 1), (45, 1), (45, 14), (3, 14), (3, 4), (41, 4), (41, 11), (8, 11), (8, 7), (35, 7)]},
+    {"name": "7. Zigzag Canyon",     "diff": "Master (28 Waves)",    "waves": 28, "mult": 4.0,
+     "waypoints": [(0, 1), (8, 14), (16, 1), (24, 14), (32, 1), (40, 14), (47, 7)]},
+    {"name": "8. Citadel Cross",     "diff": "Grandmaster (30 Waves)","waves": 30, "mult": 4.8,
+     "waypoints": [(23, 0), (23, 7), (4, 7), (4, 13), (43, 13), (43, 2), (10, 2), (10, 10), (37, 10), (37, 15)]},
+    {"name": "9. Cyber Reactor",     "diff": "Infernal (35 Waves)",  "waves": 35, "mult": 5.8,
+     "waypoints": [(0, 2), (46, 2), (46, 7), (2, 7), (2, 12), (46, 12), (46, 15), (0, 15)]},
+    {"name": "10. Abyssal Void",     "diff": "Impossible (40 Waves)","waves": 40, "mult": 7.5,
+     "waypoints": [(0, 0), (47, 0), (47, 3), (3, 3), (3, 6), (47, 6), (47, 9), (3, 9), (3, 12), (47, 12), (47, 15), (0, 15)]},
 ]
 
 def build_path(waypoints):
@@ -399,7 +413,7 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx, resume_state=None):
                 _, target, tc = in_range[0]
                 t.timer = t.cd
 
-                if t.kind in (1, 4, 5, 8):
+                if t.kind in (1, 4, 5, 6, 10, 11, 14):
                     target.hp -= t.dmg; t.total_dmg += t.dmg
                     beams.append((t.x, t.y, tc[0], tc[1], t.color, 0.14))
                     popups.append((tc[0], tc[1] - 0.5, f"-{t.dmg}", t.color, 0.45))
@@ -407,8 +421,8 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx, resume_state=None):
                     target.hp -= t.dmg; t.total_dmg += t.dmg; target.slow_timer = 2.5
                     beams.append((t.x, t.y, tc[0], tc[1], 4, 0.16))
                     popups.append((tc[0], tc[1] - 0.5, f"*{t.dmg}", 4, 0.45))
-                elif t.kind in (3, 9, 10):
-                    rad = 3.8 if t.kind == 10 else (3.2 if t.kind == 9 else 2.4)
+                elif t.kind in (3, 8, 13, 15, 16):
+                    rad = 4.4 if t.kind == 16 else (3.8 if t.kind == 15 else (3.2 if t.kind == 13 else 2.4))
                     beams.append((t.x, t.y, tc[0], tc[1], t.color, 0.18))
                     explosions.append((tc[0], tc[1], 0.24))
                     for _, other, oc in in_range:
@@ -674,16 +688,18 @@ def open_tower_crate(save, is_modded):
         return f"Need {crate_cost} Coins to open a Tower Crate!", 6
     save["coins"] -= crate_cost
     roll = random.random()
-    if roll < 0.01:
-        pool = [10]         # 1% Mythic (Chronos)
-    elif roll < 0.07:
-        pool = [9]          # 6% Legendary (Orbital)
-    elif roll < 0.25:
-        pool = [7, 8]       # 18% Epic (Venom, Inferno)
-    elif roll < 0.60:
-        pool = [4, 5, 6]    # 35% Rare (Gatling, Sniper, Tesla)
+    if roll < 0.005:
+        pool = [16]              # 0.5% Godly (Aether)
+    elif roll < 0.015:
+        pool = [15]              # 1.0% Mythic (Chronos)
+    elif roll < 0.080:
+        pool = [13, 14]          # 6.5% Legendary (Orbital, Valkyrie)
+    elif roll < 0.280:
+        pool = [9, 10, 11, 12]   # 20.0% Epic (Venom, Inferno, Railgun, Blizzard)
+    elif roll < 0.620:
+        pool = [5, 6, 7, 8]      # 34.0% Rare (Gatling, Sniper, Tesla, Mortar)
     else:
-        pool = [1, 2, 3]    # 40% Common (Laser, Frost, Cannon)
+        pool = [1, 2, 3, 4]      # 38.0% Common (Laser, Frost, Cannon, Spark)
     won_id = random.choice(pool)
     info = TOWER_TYPES[won_id]
     if won_id not in save["unlocked"]:
@@ -694,10 +710,10 @@ def open_tower_crate(save, is_modded):
         else:
             extra = "Equip it in [L] Loadout Deck!"
         write_save(save, is_modded)
-        prefix = "1% MYTHIC JACKPOT" if won_id == 10 else f"NEW {info['rarity'].upper()} UNLOCK"
-        return f"{prefix}: {info['name']} Tower! {extra}", (5 if won_id == 10 else 2)
+        prefix = "0.5% GODLY PULL" if won_id == 16 else ("1% MYTHIC PULL" if won_id == 15 else f"NEW {info['rarity'].upper()} UNLOCK")
+        return f"{prefix}: {info['name']} Tower! {extra}", (6 if won_id == 16 else (5 if won_id == 15 else 2))
     else:
-        refund_map = {"Common": 60, "Rare": 95, "Epic": 135, "Legendary": 220, "Mythic": 500}
+        refund_map = {"Common": 60, "Rare": 95, "Epic": 140, "Legendary": 240, "Mythic": 500, "Godly": 1200}
         refund = refund_map.get(info["rarity"], 75)
         save["coins"] += refund
         write_save(save, is_modded)
