@@ -255,13 +255,17 @@ def run_loadout(stdscr, save, is_modded):
         while len(deck_names) < MAX_LOADOUT:
             deck_names.append(f"[{len(deck_names)+1}:EMPTY]")
         stdscr.addstr(2, 3, "ACTIVE DECK: " + "  ".join(deck_names), curses.color_pair(2) | curses.A_BOLD)
-        stdscr.addstr(4, 3, "AVAILABLE TOWERS:", curses.color_pair(1) | curses.A_BOLD)
+        visible = 9
+        win_start = max(0, min(cursor - visible // 2, len(all_ids) - visible))
+        win_end = min(len(all_ids), win_start + visible)
+        stdscr.addstr(4, 3, f"AVAILABLE TOWERS ({win_start+1}-{win_end} of {len(all_ids)} — Scroll with Up/Down):", curses.color_pair(1) | curses.A_BOLD)
 
-        for idx, tid in enumerate(all_ids):
+        for row_i, tid in enumerate(all_ids[win_start:win_end]):
+            idx = win_start + row_i
             info = TOWER_TYPES[tid]
             unlocked = tid in save["unlocked"]
             equipped = tid in save["loadout"]
-            y = 6 + idx
+            y = 6 + row_i
             if not unlocked:
                 status = "[LOCKED — Open Crate]"; col = curses.A_DIM
             elif equipped:
@@ -277,7 +281,7 @@ def run_loadout(stdscr, save, is_modded):
                 stdscr.addstr(y, 3, line[:w-5], col)
 
         stdscr.addstr(16, 3, msg[:w-6], curses.color_pair(4) | curses.A_BOLD)
-        stdscr.addstr(18, 3, "[Up/Down] Select  [ENTER/SPACE] Equip/Unequip  [ESC/Q] Back", curses.A_DIM)
+        stdscr.addstr(18, 3, "[Up/Down] Scroll  [ENTER/SPACE] Equip/Unequip  [ESC/Q] Back to Menu", curses.A_DIM)
         stdscr.refresh()
         ch = stdscr.getch()
         if ch in (27, ord("q"), ord("Q")):
